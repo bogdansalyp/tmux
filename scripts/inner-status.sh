@@ -7,8 +7,8 @@
 #                        row 4 also lists any windows with index >= 5
 #             Window tabs show the Claude Code session title and status while
 #             claude is the foreground command of the window's active pane.
-#             Claude sets the pane title itself; @claude_status comes from the
-#             hooks in ~/.claude/settings.json.
+#             Claude sets the pane title itself; @claude_status and
+#             @claude_model come from the hooks in ~/.claude/settings.json.
 #   rows      set the number of status rows per session to windows + 1
 #             (max 5, the tmux limit). Called from window-linked/unlinked hooks.
 
@@ -26,8 +26,12 @@ rows() {
 }
 
 build() {
-  # Claude title + status instead of the window name while claude runs.
-  local repl="#{?#{==:#{pane_current_command},claude},#{=/$TITLE_WIDTH/…:pane_title} #{@claude_status},#W}"
+  # While claude runs, replace the window name with
+  #   <status emoji> [<model letter>] <session name>
+  # The session name is Claude's own pane title minus its leading ✳ glyph.
+  local title="#{=/$TITLE_WIDTH/…;s/^[✳◐◑] //:pane_title}"
+  local claude="#{?#{@claude_status},#{@claude_status} ,}#{?#{@claude_model},[#{@claude_model}] ,}$title"
+  local repl="#{?#{==:#{pane_current_command},claude},$claude,#W}"
   local opt cur
   for opt in window-status-format window-status-current-format; do
     cur=$(tmux show -gwv "$opt")
